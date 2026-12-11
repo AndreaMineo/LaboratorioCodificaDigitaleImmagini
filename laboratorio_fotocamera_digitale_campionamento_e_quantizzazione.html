@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Fotocamera Digitale: Campionamento e Quantizzazione</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono per dati numerici -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Evita selezione testo durante clic rapidi sulle griglie */
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Animazione morbida per il cambio tab */
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- HEADER LABORATORIO -->
+    <header class="bg-slate-950 border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+                    <!-- Icona Fotocamera SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Laboratorio Fotocamera Digitale</h1>
+                    <p class="text-xs text-slate-400">Dal segnale analogico continuo alla matrice di pixel: Campionamento &amp; Quantizzazione</p>
+                </div>
+            </div>
+
+            <!-- NAVIGAZIONE TAB PRINCIPALI -->
+            <nav class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 self-start md:self-auto" role="tablist">
+                <button id="tab-btn-sensor" onclick="switchTab('sensor')" role="tab" aria-selected="true"
+                    class="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-amber-500 text-slate-950 shadow">
+                    <span class="w-5 h-5 rounded-full bg-slate-950/20 flex items-center justify-center text-xs font-bold">1</span>
+                    Il Sensore (Codifica)
+                </button>
+                <button id="tab-btn-screen" onclick="switchTab('screen')" role="tab" aria-selected="false"
+                    class="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-slate-300 hover:text-white">
+                    <span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold">2</span>
+                    Lo Schermo (Decodifica)
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: IL SENSORE (CAMPIONAMENTO E QUANTIZZAZIONE SU FOGLIO)          -->
+        <!-- ===================================================================== -->
+        <section id="panel-sensor" class="fade-in space-y-6">
+            
+            <!-- BARRA CONTROLLI DEL SENSORE -->
+            <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                    
+                    <!-- Selezione Soggetto -->
+                    <div class="md:col-span-5 space-y-1.5">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">1. Scegli la scena reale (segreta)</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="image-selector-buttons">
+                            <button onclick="selectPresetImage('faro')" data-img="faro" class="img-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-amber-500/20 border-amber-500 text-amber-300">
+                                🗼 Il Faro
+                            </button>
+                            <button onclick="selectPresetImage('razzo')" data-img="razzo" class="img-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500">
+                                🚀 Il Razzo
+                            </button>
+                            <button onclick="selectPresetImage('robot')" data-img="robot" class="img-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500">
+                                🤖 Il Robot
+                            </button>
+                            <button onclick="selectPresetImage('tazza')" data-img="tazza" class="img-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500">
+                                ☕ La Tazza
+                            </button>
+                        </div>
+                        <div class="pt-1">
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-amber-400 cursor-pointer transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                </svg>
+                                <span>Oppure carica una tua immagine (convertita in scala di grigi)</span>
+                                <input type="file" id="upload-custom-image" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Campionamento (Risoluzione Griglia) -->
+                    <div class="md:col-span-3 space-y-1.5">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">2. Campionamento (Griglia)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="sensor-grid-6" onclick="setSensorGridSize(6)" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-amber-500 text-slate-950 border-amber-400">
+                                6 × 6 (36 px)
+                            </button>
+                            <button id="sensor-grid-8" onclick="setSensorGridSize(8)" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500">
+                                8 × 8 (64 px)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quantizzazione (Profondità di Bit) -->
+                    <div class="md:col-span-4 space-y-1.5">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">3. Quantizzazione (Livelli di grigio)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="sensor-bit-1" onclick="setSensorBitDepth(1)" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-amber-500 text-slate-950 border-amber-400">
+                                1 bit (2 livelli)
+                            </button>
+                            <button id="sensor-bit-2" onclick="setSensorBitDepth(2)" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500">
+                                2 bit (4 livelli)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AREA DI LAVORO SENSORE: 2 COLONNE -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- COLONNA SINISTRA: IMMAGINE + SENSORE SOVRAPPOSTO -->
+                <div class="lg:col-span-6 bg-white text-slate-900 rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                Sensore Ottico (Campionamento Spaziale)
+                            </h2>
+                            <p class="text-xs text-slate-500">Clicca su un quadrato della griglia per misurare la luce media al suo interno.</p>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg cursor-pointer select-none">
+                            <input type="checkbox" id="toggle-sensor-overlay-nums" onchange="renderSensorOverlay()" class="rounded text-amber-600 focus:ring-amber-500">
+                            <span>Mostra valori media (0-255)</span>
+                        </label>
+                    </div>
+
+                    <!-- Wrapper Griglia con Coordinate A-H / 1-8 -->
+                    <div class="bg-slate-100 p-3 sm:p-4 rounded-xl border border-slate-200 flex flex-col items-center justify-center">
+                        <div class="w-full max-w-[440px]">
+                            <!-- Intestazione Colonne (A, B, C...) -->
+                            <div id="sensor-col-headers" class="grid grid-cols-6 pl-6 mb-1 text-center font-mono-tech text-xs font-bold text-slate-500"></div>
+                            
+                            <div class="flex">
+                                <!-- Intestazione Righe (1, 2, 3...) -->
+                                <div id="sensor-row-headers" class="w-6 flex flex-col justify-around pr-1.5 text-right font-mono-tech text-xs font-bold text-slate-500"></div>
+                                
+                                <!-- Contenitore Quadrato Canvas + Celle Cliccabili -->
+                                <div class="relative flex-1 aspect-square rounded-lg overflow-hidden shadow-inner border-2 border-slate-800 bg-slate-900">
+                                    <canvas id="sensor-canvas" class="w-full h-full block"></canvas>
+                                    <div id="sensor-grid-overlay" class="absolute inset-0 grid grid-cols-6 grid-rows-6"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 flex items-start gap-2.5">
+                        <span class="text-base leading-none">💡</span>
+                        <p>
+                            <strong>Come funziona:</strong> La scena reale ha sfumature continue. Ogni cella della griglia è un <em>fotodiodo</em> del sensore che raccoglie tutta la luce che cade dentro quel quadrato e ne calcola l'<strong>intensità media</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- COLONNA DESTRA: ESPOSIMETRO DIGITALE & MATRICE DA TRASCRIVERE -->
+                <div class="lg:col-span-6 space-y-6">
+                    
+                    <!-- BOX 1: ESPOSIMETRO DIGITALE (QUANTIZZAZIONE GUIDATA) -->
+                    <div class="bg-white text-slate-900 rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Convertitore Analogico-Digitale (ADC)</span>
+                                <h3 class="text-base font-bold text-slate-900">Esposimetro — Cella <span id="meter-cell-coord" class="font-mono-tech bg-amber-100 text-amber-900 px-2 py-0.5 rounded">A1</span></h3>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-500 block">Intensità luminosa media</span>
+                                <span id="meter-lum-value" class="font-mono-tech text-2xl font-extrabold text-slate-900">128</span>
+                                <span class="text-xs font-mono-tech text-slate-400">/ 255</span>
+                            </div>
+                        </div>
+
+                        <!-- Barra Visiva Intensità (0 = Nero -> 255 = Bianco) -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-[11px] font-mono-tech text-slate-500">
+                                <span>0 (Buio totale)</span>
+                                <span>128 (Grigio medio)</span>
+                                <span>255 (Luce massima)</span>
+                            </div>
+                            <div class="relative h-5 rounded-full bg-gradient-to-r from-black via-neutral-500 to-white border border-slate-300 shadow-inner">
+                                <!-- Tacche soglie dinamiche -->
+                                <div id="meter-thresholds-markers" class="absolute inset-0 pointer-events-none"></div>
+                                <!-- Cursore posizione valore attuale -->
+                                <div id="meter-pointer" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-7 bg-amber-500 border-2 border-white rounded-md shadow-md transition-all duration-200" style="left: 50%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Tabella Soglie & Pulsanti di Scelta -->
+                        <div class="space-y-2 pt-1">
+                            <p class="text-xs font-semibold text-slate-700">In quale intervallo di soglia rientra il valore <span id="meter-lum-inline" class="font-mono-tech font-bold text-amber-700">128</span>? Clicca il codice corrispondente:</p>
+                            <div id="quantization-buttons-container" class="grid grid-cols-2 gap-2.5">
+                                <!-- Generati dinamicamente in base a 1 bit o 2 bit -->
+                            </div>
+                        </div>
+
+                        <!-- Feedback Didattico Immediato -->
+                        <div id="quantization-feedback" class="min-h-[42px] rounded-xl p-2.5 text-xs flex items-center gap-2 bg-slate-100 text-slate-600 border border-slate-200">
+                            <span>👆</span>
+                            <span>Seleziona il valore quantizzato per la cella corrente. L'esposimetro avanzerà automaticamente alla cella successiva.</span>
+                        </div>
+                    </div>
+
+                    <!-- BOX 2: MATRICE NUMERICA DA COPIARE SUL FOGLIO -->
+                    <div class="bg-white text-slate-900 rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">La tua Matrice Digitale (da copiare sul foglio)</h3>
+                                <p class="text-xs text-slate-500">Riporta questi numeri nella griglia disegnata sul quaderno e passala al compagno.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="autoFillRemainingSensor()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors" title="Compila automaticamente le celle restanti usando le soglie del sensore">
+                                    Autocompleta sensore
+                                </button>
+                                <button onclick="resetSensorMatrix()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors">
+                                    Azzera
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Griglia Risultato Studente -->
+                        <div class="flex flex-col items-center">
+                            <div class="w-full max-w-[340px]">
+                                <div id="output-col-headers" class="grid grid-cols-6 pl-5 mb-1 text-center font-mono-tech text-[11px] font-bold text-slate-400"></div>
+                                <div class="flex">
+                                    <div id="output-row-headers" class="w-5 flex flex-col justify-around pr-1 text-right font-mono-tech text-[11px] font-bold text-slate-400"></div>
+                                    <div id="student-output-grid" class="flex-1 aspect-square grid grid-cols-6 grid-rows-6 gap-1 bg-slate-200 p-1.5 rounded-xl border border-slate-300">
+                                        <!-- Celle generate da JS -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Riepilogo Calcolo Bit -->
+                        <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <div>
+                                <span class="text-slate-400 block">Dati da annotare sul foglio:</span>
+                                <span id="sensor-summary-specs" class="font-mono-tech font-bold text-amber-400">Griglia 6×6 | Profondità 1 bit</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-slate-400 block">Occupazione in memoria:</span>
+                                <span id="sensor-summary-bits" class="font-mono-tech font-bold text-emerald-400">36 × 1 = 36 bit (4,5 Byte)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2: LO SCHERMO (DECODIFICA E RICOSTRUZIONE IMMAGINE DEL COMPAGNO)  -->
+        <!-- ===================================================================== -->
+        <section id="panel-screen" class="hidden fade-in space-y-6">
+            
+            <!-- BARRA CONTROLLI DELLO SCHERMO -->
+            <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    
+                    <div class="md:col-span-5">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            Decodificatore Schermo
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Imposta la stessa griglia e gli stessi bit indicati sul foglio del tuo compagno, poi inserisci i suoi numeri.
+                        </p>
+                    </div>
+
+                    <!-- Campionamento Schermo -->
+                    <div class="md:col-span-3 space-y-1">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Griglia del foglio</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="screen-grid-6" onclick="setScreenGridSize(6)" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-emerald-500 text-slate-950 border-emerald-400">
+                                6 × 6 (36 px)
+                            </button>
+                            <button id="screen-grid-8" onclick="setScreenGridSize(8)" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500">
+                                8 × 8 (64 px)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quantizzazione Schermo -->
+                    <div class="md:col-span-4 space-y-1">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Profondità colore del foglio</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="screen-bit-1" onclick="setScreenBitDepth(1)" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-emerald-500 text-slate-950 border-emerald-400">
+                                1 bit (0, 1)
+                            </button>
+                            <button id="screen-bit-2" onclick="setScreenBitDepth(2)" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500">
+                                2 bit (0, 1, 2, 3)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AREA DI LAVORO DECODIFICA: 2 COLONNE -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- COLONNA SINISTRA: GRIGLIA INTERATTIVA DI RICOSTRUZIONE -->
+                <div class="lg:col-span-6 bg-white text-slate-900 rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Matrice Pixel dello Schermo</h3>
+                            <p class="text-xs text-slate-500">Clicca sulle celle oppure digita <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono-tech text-[11px]">0</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono-tech text-[11px]">1</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono-tech text-[11px]">2</kbd> <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono-tech text-[11px]">3</kbd> da tastiera.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg cursor-pointer select-none">
+                                <input type="checkbox" id="toggle-screen-numbers" checked onchange="renderDecoderGrid()" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                <span>Mostra numeri</span>
+                            </label>
+                            <button onclick="resetDecoderGrid()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors">
+                                Pulisci
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Griglia Decoder -->
+                    <div class="bg-slate-100 p-3 sm:p-4 rounded-xl border border-slate-200 flex flex-col items-center">
+                        <div class="w-full max-w-[440px]">
+                            <div id="decoder-col-headers" class="grid grid-cols-6 pl-6 mb-1 text-center font-mono-tech text-xs font-bold text-slate-500"></div>
+                            <div class="flex">
+                                <div id="decoder-row-headers" class="w-6 flex flex-col justify-around pr-1.5 text-right font-mono-tech text-xs font-bold text-slate-500"></div>
+                                <div id="decoder-grid-container" tabindex="0" class="flex-1 aspect-square grid grid-cols-6 grid-rows-6 gap-0.5 bg-slate-400 p-1 rounded-lg border-2 border-slate-800 outline-none focus:ring-2 focus:ring-emerald-500 no-select">
+                                    <!-- Celle generate da JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Legenda Colori Corrente -->
+                    <div id="decoder-legend" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <!-- Popolato da JS -->
+                    </div>
+
+                    <!-- Contatore Memoria -->
+                    <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                            <span class="text-slate-400 block">Celle compilate:</span>
+                            <span id="decoder-progress" class="font-mono-tech font-bold text-white">0 / 36 pixel</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-400 block">Peso totale immagine:</span>
+                            <span id="decoder-memory" class="font-mono-tech font-bold text-emerald-400">36 bit (4,5 Byte)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLONNA DESTRA: VERIFICA E ESPLORAZIONE ALTA DEFINIZIONE -->
+                <div class="lg:col-span-6 space-y-6">
+                    
+                    <!-- BOX VERIFICA CON L'ORIGINALE -->
+                    <div class="bg-white text-slate-900 rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Verifica Risultato</span>
+                            <h3 class="text-base font-bold text-slate-900">Hai indovinato l'immagine del tuo compagno?</h3>
+                            <p class="text-xs text-slate-500">Quando hai finito di inserire tutti i numeri, chiedi al compagno quale immagine aveva scelto e confronta il risultato!</p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="revealComparison('faro')" class="reveal-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all">
+                                🗼 Confronta con il Faro
+                            </button>
+                            <button onclick="revealComparison('razzo')" class="reveal-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all">
+                                🚀 Confronta con il Razzo
+                            </button>
+                            <button onclick="revealComparison('robot')" class="reveal-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all">
+                                🤖 Confronta con il Robot
+                            </button>
+                            <button onclick="revealComparison('tazza')" class="reveal-btn px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all">
+                                ☕ Confronta con la Tazza
+                            </button>
+                        </div>
+
+                        <!-- Area Confronto Svelata -->
+                        <div id="reveal-area" class="hidden pt-2 border-t border-slate-100 space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="space-y-1.5 text-center">
+                                    <span class="text-xs font-bold text-slate-700 block">Soluzione Matematica (<span id="reveal-ideal-label">6×6, 1 bit</span>)</span>
+                                    <div class="aspect-square rounded-xl overflow-hidden border border-slate-300 bg-slate-900 shadow-inner">
+                                        <canvas id="reveal-ideal-canvas" class="w-full h-full block"></canvas>
+                                    </div>
+                                    <p id="reveal-accuracy-badge" class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg py-1 px-2">
+                                        Precisione: 100%
+                                    </p>
+                                </div>
+
+                                <div class="space-y-1.5 text-center">
+                                    <span class="text-xs font-bold text-slate-700 block">Scena Analogica Originale</span>
+                                    <div class="aspect-square rounded-xl overflow-hidden border border-slate-300 bg-slate-900 shadow-inner">
+                                        <canvas id="reveal-original-canvas" class="w-full h-full block"></canvas>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 py-1">
+                                        Sfumature continue (0–255)
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- SIMULATORE BONUS: ESPLORA IL COMPROMESSO QUALITÀ / MEMORIA -->
+                            <div class="bg-slate-900 text-slate-100 rounded-xl p-4 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400">🔬 Esperimento: Aumentiamo Campionamento e Bit!</h4>
+                                    <span id="hd-explorer-stats" class="font-mono-tech text-xs text-emerald-400">8×8 | 2 bit = 128 bit</span>
+                                </div>
+                                <p class="text-xs text-slate-300">
+                                    Muovi i cursori per osservare come cambia la qualità visiva della scena svelata passando da una griglia rada a una ad alta definizione:
+                                </p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                                    <div class="space-y-1">
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-slate-400">Campionamento (Pixel):</span>
+                                            <span id="hd-res-label" class="font-mono-tech font-bold text-white">16 × 16</span>
+                                        </div>
+                                        <input type="range" id="hd-res-slider" min="0" max="4" value="1" oninput="updateHdExplorer()" class="w-full accent-amber-500 cursor-pointer">
+                                        <div class="flex justify-between text-[10px] font-mono-tech text-slate-500">
+                                            <span>6×6</span><span>8×8</span><span>16×16</span><span>32×32</span><span>64×64</span>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-slate-400">Quantizzazione (Bit):</span>
+                                            <span id="hd-bit-label" class="font-mono-tech font-bold text-white">2 bit (4 grigi)</span>
+                                        </div>
+                                        <input type="range" id="hd-bit-slider" min="0" max="3" value="1" oninput="updateHdExplorer()" class="w-full accent-emerald-500 cursor-pointer">
+                                        <div class="flex justify-between text-[10px] font-mono-tech text-slate-500">
+                                            <span>1 bit</span><span>2 bit</span><span>4 bit</span><span>8 bit</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex justify-center pt-2">
+                                    <div class="w-48 h-48 rounded-xl overflow-hidden border-2 border-slate-700 bg-black shadow-lg">
+                                        <canvas id="hd-explorer-canvas" class="w-full h-full block"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER DIDATTICO -->
+    <footer class="border-t border-slate-800 bg-slate-950 py-4 px-4 text-center text-xs text-slate-500">
+        Laboratorio didattico interattivo per l'educazione digitale • Campionamento spaziale e quantizzazione dell'intensità luminosa
+    </footer>
+
+    <!-- ========================================================================= -->
+    <!-- SCRIPT LOGICA APPLICAZIONE E GENERAZIONE SCENE IN SCALA DI GRIGI          -->
+    <!-- ========================================================================= -->
+    <script>
+        /**
+         * STATO GLOBALE DELL'APPLICAZIONE
+         */
+        const state = {
+            activeTab: 'sensor',
+            // Stato Tab 1 (Sensore)
+            currentImageKey: 'faro',
+            customImageElement: null,
+            sensorGridSize: 6,       // 6 o 8
+            sensorBitDepth: 1,       // 1 (2 livelli) o 2 (4 livelli)
+            selectedCell: { r: 0, c: 0 },
+            cellLuminances: [],      // Matrice 2D con luminanza media reale (0..255)
+            studentQuantized: [],    // Matrice 2D con i valori scelti dallo studente (null se non compilata)
+
+            // Stato Tab 2 (Schermo / Decodifica)
+            screenGridSize: 6,
+            screenBitDepth: 1,
+            decoderValues: [],       // Matrice 2D con i valori inseriti dal compagno (null se vuota)
+            decoderSelected: { r: 0, c: 0 },
+            revealedSubject: null
+        };
+
+        // Canvas nascosto ad alta risoluzione (360x360) per disegnare la scena "analogica" continua
+        const sourceCanvas = document.createElement('canvas');
+        sourceCanvas.width = 360;
+        sourceCanvas.height = 360;
+        const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+
+        const COL_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+        /**
+         * INIZIALIZZAZIONE AL CARICAMENTO DELLA PAGINA
+         */
+        window.onload = function () {
+            initMatrices();
+            drawPresetScene('faro');
+            computeSensorLuminances();
+            renderAllSensorUI();
+            renderAllScreenUI();
+            setupKeyboardNavigation();
+        };
+
+        /**
+         * Inizializza le matrici vuote in base alle dimensioni correnti
+         */
+        function initMatrices() {
+            const sSize = state.sensorGridSize;
+            state.studentQuantized = Array.from({ length: sSize }, () => Array(sSize).fill(null));
+            state.selectedCell = { r: 0, c: 0 };
+
+            const dSize = state.screenGridSize;
+            state.decoderValues = Array.from({ length: dSize }, () => Array(dSize).fill(null));
+            state.decoderSelected = { r: 0, c: 0 };
+        }
+
+        /**
+         * GESTIONE CAMBIO TAB
+         */
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            const sensorPanel = document.getElementById('panel-sensor');
+            const screenPanel = document.getElementById('panel-screen');
+            const btnSensor = document.getElementById('tab-btn-sensor');
+            const btnScreen = document.getElementById('tab-btn-screen');
+
+            if (tabName === 'sensor') {
+                sensorPanel.classList.remove('hidden');
+                screenPanel.classList.add('hidden');
+                btnSensor.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-amber-500 text-slate-950 shadow";
+                btnScreen.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-slate-300 hover:text-white";
+            } else {
+                sensorPanel.classList.add('hidden');
+                screenPanel.classList.remove('hidden');
+                btnScreen.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-emerald-500 text-slate-950 shadow";
+                btnSensor.className = "px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-slate-300 hover:text-white";
+                // Focus sulla griglia decoder per abilitare subito la digitazione da tastiera
+                setTimeout(() => {
+                    const gridEl = document.getElementById('decoder-grid-container');
+                    if (gridEl) gridEl.focus();
+                }, 50);
+            }
+        }
+
+        /**
+         * DISEGNO DELLE 4 SCENE IN SCALA DI GRIGI SUL CANVAS AD ALTA RISOLUZIONE
+         * Progettate con forti contrasti e sfumature graduali per rendere chiara la quantizzazione.
+         */
+        function drawPresetScene(key, targetCtx = sourceCtx, size = 360) {
+            const ctx = targetCtx;
+            const s = size;
+            ctx.save();
+            ctx.clearRect(0, 0, s, s);
+
+            if (key === 'faro') {
+                // 1. IL FARO NELLA NOTTE
+                // Cielo notturno sfumato
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, s * 0.75);
+                skyGrad.addColorStop(0, '#0f0f0f');
+                skyGrad.addColorStop(1, '#333333');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, s, s * 0.75);
+
+                // Luna piena/falce luminosa in alto a destra
+                ctx.fillStyle = '#f2f2f2';
+                ctx.beginPath();
+                ctx.arc(s * 0.80, s * 0.20, s * 0.085, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#181818';
+                ctx.beginPath();
+                ctx.arc(s * 0.77, s * 0.18, s * 0.072, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Fascio di luce del faro (cono luminoso semitrasparente)
+                const beamGrad = ctx.createLinearGradient(s * 0.32, s * 0.28, s, s * 0.15);
+                beamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                beamGrad.addColorStop(1, 'rgba(220, 220, 220, 0.15)');
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(s * 0.32, s * 0.26);
+                ctx.lineTo(s, s * 0.08);
+                ctx.lineTo(s, s * 0.34);
+                ctx.lineTo(s * 0.32, s * 0.31);
+                ctx.closePath();
+                ctx.fill();
+
+                // Fascio sinistro più corto
+                const beamLeft = ctx.createLinearGradient(s * 0.32, s * 0.28, 0, s * 0.22);
+                beamLeft.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+                beamLeft.addColorStop(1, 'rgba(200, 200, 200, 0.1)');
+                ctx.fillStyle = beamLeft;
+                ctx.beginPath();
+                ctx.moveTo(s * 0.32, s * 0.26);
+                ctx.lineTo(0, s * 0.15);
+                ctx.lineTo(0, s * 0.32);
+                ctx.lineTo(s * 0.32, s * 0.31);
+                ctx.closePath();
+                ctx.fill();
+
+                // Nuvole grigio medio
+                ctx.fillStyle = '#6e6e6e';
+                ctx.beginPath();
+                ctx.arc(s * 0.72, s * 0.45, s * 0.09, 0, Math.PI * 2);
+                ctx.arc(s * 0.84, s * 0.44, s * 0.11, 0, Math.PI * 2);
+                ctx.arc(s * 0.95, s * 0.47, s * 0.08, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Mare con sfumatura e onde
+                const seaGrad = ctx.createLinearGradient(0, s * 0.72, 0, s);
+                seaGrad.addColorStop(0, '#444444');
+                seaGrad.addColorStop(1, '#8a8a8a');
+                ctx.fillStyle = seaGrad;
+                ctx.fillRect(0, s * 0.72, s, s * 0.28);
+
+                // Onde bianche di schiuma
+                ctx.strokeStyle = '#efefef';
+                ctx.lineWidth = s * 0.02;
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(s * (0.48 + i * 0.05), s * (0.78 + i * 0.07));
+                    ctx.quadraticCurveTo(s * 0.68, s * (0.75 + i * 0.07), s * 0.92, s * (0.80 + i * 0.07));
+                    ctx.stroke();
+                }
+
+                // Scogliera scura a sinistra
+                ctx.fillStyle = '#1c1c1c';
+                ctx.beginPath();
+                ctx.moveTo(0, s * 0.58);
+                ctx.lineTo(s * 0.44, s * 0.65);
+                ctx.lineTo(s * 0.54, s * 0.84);
+                ctx.lineTo(s * 0.48, s);
+                ctx.lineTo(0, s);
+                ctx.closePath();
+                ctx.fill();
+
+                // Torre del Faro (strisce bianche e grigio scuro)
+                ctx.fillStyle = '#f5f5f5';
+                ctx.beginPath();
+                ctx.moveTo(s * 0.25, s * 0.64);
+                ctx.lineTo(s * 0.28, s * 0.32);
+                ctx.lineTo(s * 0.36, s * 0.32);
+                ctx.lineTo(s * 0.39, s * 0.64);
+                ctx.closePath();
+                ctx.fill();
+
+                // Fascia centrale scura della torre
+                ctx.fillStyle = '#383838';
+                ctx.beginPath();
+                ctx.moveTo(s * 0.265, s * 0.48);
+                ctx.lineTo(s * 0.273, s * 0.39);
+                ctx.lineTo(s * 0.367, s * 0.39);
+                ctx.lineTo(s * 0.375, s * 0.48);
+                ctx.closePath();
+                ctx.fill();
+
+                // Lanterna luminosa in cima
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(s * 0.285, s * 0.25, s * 0.07, s * 0.07);
+                // Cupola del faro
+                ctx.fillStyle = '#222222';
+                ctx.beginPath();
+                ctx.arc(s * 0.32, s * 0.25, s * 0.042, Math.PI, 0);
+                ctx.fill();
+
+                // Casetta bianca accanto al faro
+                ctx.fillStyle = '#e6e6e6';
+                ctx.fillRect(s * 0.13, s * 0.54, s * 0.13, s * 0.10);
+                ctx.fillStyle = '#2b2b2b';
+                ctx.beginPath();
+                ctx.moveTo(s * 0.11, s * 0.54);
+                ctx.lineTo(s * 0.195, s * 0.47);
+                ctx.lineTo(s * 0.27, s * 0.54);
+                ctx.closePath();
+                ctx.fill();
+
+            } else if (key === 'razzo') {
+                // 2. IL RAZZO SPAZIALE
+                const spaceGrad = ctx.createRadialGradient(s * 0.5, s * 0.5, s * 0.1, s * 0.5, s * 0.5, s * 0.8);
+                spaceGrad.addColorStop(0, '#262626');
+                spaceGrad.addColorStop(1, '#0d0d0d');
+                ctx.fillStyle = spaceGrad;
+                ctx.fillRect(0, 0, s, s);
+
+                // Pianeta con anelli in alto a destra
+                ctx.fillStyle = '#9e9e9e';
+                ctx.beginPath();
+                ctx.arc(s * 0.82, s * 0.20, s * 0.075, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#e0e0e0';
+                ctx.lineWidth = s * 0.018;
+                ctx.beginPath();
+                ctx.ellipse(s * 0.82, s * 0.20, s * 0.13, s * 0.035, -0.35, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Stelle luminose
+                ctx.fillStyle = '#ffffff';
+                const stars = [[0.18, 0.22], [0.25, 0.48], [0.75, 0.45], [0.15, 0.70], [0.85, 0.68], [0.60, 0.15]];
+                stars.forEach(([sx, sy]) => {
+                    ctx.beginPath();
+                    ctx.arc(s * sx, s * sy, s * 0.012, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Nuvole di fumo in basso (chiare e grigie)
+                ctx.fillStyle = '#757575';
+                ctx.beginPath();
+                ctx.arc(s * 0.15, s * 0.92, s * 0.14, 0, Math.PI * 2);
+                ctx.arc(s * 0.85, s * 0.92, s * 0.15, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#d4d4d4';
+                ctx.beginPath();
+                ctx.arc(s * 0.35, s * 0.94, s * 0.13, 0, Math.PI * 2);
+                ctx.arc(s * 0.65, s * 0.93, s * 0.13, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Scia di fuoco bianca centrale
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(s * 0.43, s * 0.68);
+                ctx.lineTo(s * 0.57, s * 0.68);
+                ctx.lineTo(s * 0.63, s * 1.0);
+                ctx.lineTo(s * 0.37, s * 1.0);
+                ctx.closePath();
+                ctx.fill();
+
+                // Alette laterali del razzo
+                ctx.fillStyle = '#8c8c8c';
+                ctx.beginPath();
+                ctx.moveTo(s * 0.39, s * 0.52);
+                ctx.lineTo(s * 0.26, s * 0.70);
+                ctx.lineTo(s * 0.39, s * 0.66);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(s * 0.61, s * 0.52);
+                ctx.lineTo(s * 0.74, s * 0.70);
+                ctx.lineTo(s * 0.61, s * 0.66);
+                ctx.closePath();
+                ctx.fill();
+
+                // Corpo principale del razzo (bianco brillante)
+                ctx.fillStyle = '#f5f5f5';
+                ctx.beginPath();
+                ctx.moveTo(s * 0.50, s * 0.14);
+                ctx.quadraticCurveTo(s * 0.66, s * 0.36, s * 0.60, s * 0.68);
+                ctx.lineTo(s * 0.40, s * 0.68);
+                ctx.quadraticCurveTo(s * 0.34, s * 0.36, s * 0.50, s * 0.14);
+                ctx.fill();
+
+                // Punta del razzo (grigio medio)
+                ctx.fillStyle = '#707070';
+                ctx.beginPath();
+                ctx.moveTo(s * 0.50, s * 0.14);
+                ctx.quadraticCurveTo(s * 0.57, s * 0.22, s * 0.58, s * 0.28);
+                ctx.lineTo(s * 0.42, s * 0.28);
+                ctx.quadraticCurveTo(s * 0.43, s * 0.22, s * 0.50, s * 0.14);
+                ctx.fill();
+
+                // Oblò scuro centrale
+                ctx.fillStyle = '#242424';
+                ctx.beginPath();
+                ctx.arc(s * 0.50, s * 0.42, s * 0.065, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#dcdcdc';
+                ctx.beginPath();
+                ctx.arc(s * 0.48, s * 0.40, s * 0.02, 0, Math.PI * 2);
+                ctx.fill();
+
+            } else if (key === 'robot') {
+                // 3. IL ROBOT
+                const bgGrad = ctx.createRadialGradient(s * 0.5, s * 0.45, s * 0.05, s * 0.5, s * 0.5, s * 0.75);
+                bgGrad.addColorStop(0, '#4a4a4a');
+                bgGrad.addColorStop(1, '#171717');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, s, s);
+
+                // Antenne laterali
+                ctx.strokeStyle = '#cfcfcf';
+                ctx.lineWidth = s * 0.022;
+                ctx.beginPath();
+                ctx.moveTo(s * 0.24, s * 0.38);
+                ctx.lineTo(s * 0.24, s * 0.18);
+                ctx.moveTo(s * 0.76, s * 0.38);
+                ctx.lineTo(s * 0.76, s * 0.18);
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(s * 0.24, s * 0.17, s * 0.032, 0, Math.PI * 2);
+                ctx.arc(s * 0.76, s * 0.17, s * 0.032, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Busto e spalle
+                ctx.fillStyle = '#bdbdbd';
+                ctx.fillRect(s * 0.22, s * 0.68, s * 0.56, s * 0.32);
+                // Spalle arrotondate
+                ctx.fillStyle = '#858585';
+                ctx.beginPath();
+                ctx.arc(s * 0.18, s * 0.78, s * 0.10, 0, Math.PI * 2);
+                ctx.arc(s * 0.82, s * 0.78, s * 0.10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Collo scuro
+                ctx.fillStyle = '#2b2b2b';
+                ctx.fillRect(s * 0.41, s * 0.59, s * 0.18, s * 0.09);
+
+                // Testa grande del robot (grigio chiaro brillante)
+                ctx.fillStyle = '#e0e0e0';
+                ctx.beginPath();
+                ctx.roundRect(s * 0.27, s * 0.23, s * 0.46, s * 0.37, s * 0.06);
+                ctx.fill();
+                ctx.lineWidth = s * 0.02;
+                ctx.strokeStyle = '#141414';
+                ctx.stroke();
+
+                // Occhi luminosi grandi
+                ctx.fillStyle = '#242424';
+                ctx.beginPath();
+                ctx.arc(s * 0.39, s * 0.38, s * 0.075, 0, Math.PI * 2);
+                ctx.arc(s * 0.61, s * 0.38, s * 0.075, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(s * 0.39, s * 0.38, s * 0.052, 0, Math.PI * 2);
+                ctx.arc(s * 0.61, s * 0.38, s * 0.052, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Bocca a griglia
+                ctx.fillStyle = '#222222';
+                ctx.fillRect(s * 0.37, s * 0.49, s * 0.26, s * 0.055);
+                ctx.fillStyle = '#f0f0f0';
+                for (let i = 0; i < 4; i++) {
+                    ctx.fillRect(s * (0.39 + i * 0.06), s * 0.502, s * 0.04, s * 0.03);
+                }
+
+                // Indicatore circolare sul petto
+                ctx.fillStyle = '#2e2e2e';
+                ctx.beginPath();
+                ctx.arc(s * 0.62, s * 0.82, s * 0.065, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(s * 0.62, s * 0.82, s * 0.042, 0, Math.PI * 2);
+                ctx.fill();
+
+            } else if (key === 'tazza') {
+                // 4. LA TAZZA FUMANTE ALLA FINESTRA
+                // Parete scura a sinistra
+                ctx.fillStyle = '#171717';
+                ctx.fillRect(0, 0, s * 0.42, s * 0.75);
+
+                // Finestra luminosa a destra
+                ctx.fillStyle = '#f2f2f2';
+                ctx.fillRect(s * 0.42, 0, s * 0.58, s * 0.72);
+
+                // Infissi della finestra (grigio medio-scuro)
+                ctx.fillStyle = '#525252';
+                ctx.fillRect(s * 0.38, 0, s * 0.06, s * 0.72);
+                ctx.fillRect(s * 0.72, 0, s * 0.04, s * 0.72);
+                ctx.fillRect(s * 0.38, s * 0.22, s * 0.62, s * 0.04);
+                ctx.fillRect(s * 0.34, s * 0.68, s * 0.66, s * 0.06);
+
+                // Tavolo in primo piano
+                const tableGrad = ctx.createLinearGradient(0, s * 0.72, 0, s);
+                tableGrad.addColorStop(0, '#595959');
+                tableGrad.addColorStop(1, '#363636');
+                ctx.fillStyle = tableGrad;
+                ctx.fillRect(0, s * 0.72, s, s * 0.28);
+
+                // Ombra sotto il piattino
+                ctx.fillStyle = '#1f1f1f';
+                ctx.beginPath();
+                ctx.ellipse(s * 0.48, s * 0.86, s * 0.28, s * 0.065, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Piattino bianco/chiaro
+                ctx.fillStyle = '#e8e8e8';
+                ctx.beginPath();
+                ctx.ellipse(s * 0.50, s * 0.83, s * 0.26, s * 0.06, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#757575';
+                ctx.lineWidth = s * 0.01;
+                ctx.stroke();
+
+                // Manico della tazza
+                ctx.strokeStyle = '#dcdcdc';
+                ctx.lineWidth = s * 0.032;
+                ctx.beginPath();
+                ctx.arc(s * 0.66, s * 0.68, s * 0.075, -Math.PI * 0.45, Math.PI * 0.45);
+                ctx.stroke();
+
+                // Corpo della tazza con sfumatura cilindrica
+                const cupGrad = ctx.createLinearGradient(s * 0.33, 0, s * 0.67, 0);
+                cupGrad.addColorStop(0, '#8f8f8f');
+                cupGrad.addColorStop(0.5, '#d6d6d6');
+                cupGrad.addColorStop(1, '#ffffff');
+                ctx.fillStyle = cupGrad;
+                ctx.beginPath();
+                ctx.moveTo(s * 0.33, s * 0.55);
+                ctx.lineTo(s * 0.67, s * 0.55);
+                ctx.quadraticCurveTo(s * 0.65, s * 0.82, s * 0.50, s * 0.82);
+                ctx.quadraticCurveTo(s * 0.35, s * 0.82, s * 0.33, s * 0.55);
+                ctx.fill();
+
+                // Bordo superiore e caffè scuro dentro
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.ellipse(s * 0.50, s * 0.55, s * 0.17, s * 0.035, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#242424';
+                ctx.beginPath();
+                ctx.ellipse(s * 0.50, s * 0.555, s * 0.14, s * 0.022, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Vapore ondulato che sale
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.lineWidth = s * 0.018;
+                ctx.lineCap = 'round';
+                [0.44, 0.50, 0.56].forEach((vx, idx) => {
+                    ctx.beginPath();
+                    ctx.moveTo(s * vx, s * 0.50);
+                    ctx.quadraticCurveTo(s * (vx - 0.03), s * 0.40, s * (vx + 0.02), s * 0.30);
+                    ctx.stroke();
+                });
+            }
+            ctx.restore();
+        }
+
+        /**
+         * Selezione immagine dal catalogo
+         */
+        function selectPresetImage(key) {
+            state.currentImageKey = key;
+            state.customImageElement = null;
+
+            // Aggiorna stile pulsanti preset
+            document.querySelectorAll('.img-preset-btn').forEach(btn => {
+                if (btn.dataset.img === key) {
+                    btn.className = "img-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-amber-500/20 border-amber-500 text-amber-300";
+                } else {
+                    btn.className = "img-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500";
+                }
+            });
+
+            drawPresetScene(key);
+            computeSensorLuminances();
+            resetSensorMatrix();
+        }
+
+        /**
+         * Caricamento immagine personalizzata con conversione automatica in scala di grigi
+         */
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    state.currentImageKey = 'custom';
+                    state.customImageElement = img;
+
+                    document.querySelectorAll('.img-preset-btn').forEach(btn => {
+                        btn.className = "img-preset-btn px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500";
+                    });
+
+                    drawCustomImageGrayscale(img, sourceCtx, 360);
+                    computeSensorLuminances();
+                    resetSensorMatrix();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        /**
+         * Disegna e converte in scala di grigi (luminanza BT.601) un'immagine caricata dall'utente
+         */
+        function drawCustomImageGrayscale(img, ctx, size) {
+            ctx.clearRect(0, 0, size, size);
+            // Ritaglio quadrato centrato (object-fit: cover)
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+            const imgData = ctx.getImageData(0, 0, size, size);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+                data[i] = gray;
+                data[i + 1] = gray;
+                data[i + 2] = gray;
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        /**
+         * CALCOLO CAMPIONAMENTO SPAZIALE:
+         * Calcola la luminanza media reale (0..255) di tutti i pixel all'interno di ciascuna cella N×N
+         */
+        function computeSensorLuminances() {
+            const N = state.sensorGridSize;
+            const size = sourceCanvas.width;
+            const cellSize = size / N;
+            const imgData = sourceCtx.getImageData(0, 0, size, size).data;
+
+            state.cellLuminances = Array.from({ length: N }, () => Array(N).fill(0));
+
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    const startX = Math.floor(c * cellSize);
+                    const endX = Math.floor((c + 1) * cellSize);
+                    const startY = Math.floor(r * cellSize);
+                    const endY = Math.floor((r + 1) * cellSize);
+
+                    let sum = 0;
+                    let count = 0;
+
+                    for (let y = startY; y < endY; y++) {
+                        for (let x = startX; x < endX; x++) {
+                            const idx = (y * size + x) * 4;
+                            sum += imgData[idx]; // Canale R (già in scala di grigi)
+                            count++;
+                        }
+                    }
+                    state.cellLuminances[r][c] = Math.round(sum / Math.max(1, count));
+                }
+            }
+        }
+
+        /**
+         * Regole matematiche di quantizzazione (restituisce il livello corretto 0..2^b - 1)
+         */
+        function getIdealQuantizedLevel(lum, bitDepth) {
+            if (bitDepth === 1) {
+                return lum < 128 ? 0 : 1;
+            } else {
+                if (lum < 64) return 0;
+                if (lum < 128) return 1;
+                if (lum < 192) return 2;
+                return 3;
+            }
+        }
+
+        /**
+         * Restituisce il colore RGB/Hex visivo per ciascun livello quantizzato
+         */
+        function getLevelColorInfo(level, bitDepth) {
+            if (bitDepth === 1) {
+                return level === 0
+                    ? { hex: '#0f172a', textHex: '#ffffff', label: 'Nero', range: '0 – 127' }
+                    : { hex: '#f8fafc', textHex: '#0f172a', label: 'Bianco', range: '128 – 255' };
+            } else {
+                const map = [
+                    { hex: '#0f172a', textHex: '#ffffff', label: 'Nero', range: '0 – 63' },
+                    { hex: '#52525b', textHex: '#ffffff', label: 'Grigio Scuro', range: '64 – 127' },
+                    { hex: '#cbd5e1', textHex: '#0f172a', label: 'Grigio Chiaro', range: '128 – 191' },
+                    { hex: '#ffffff', textHex: '#0f172a', label: 'Bianco', range: '192 – 255' }
+                ];
+                return map[level] || map[0];
+            }
+        }
+
+        /**
+         * Imposta dimensione griglia Sensore (6x6 o 8x8)
+         */
+        function setSensorGridSize(N) {
+            state.sensorGridSize = N;
+            document.getElementById('sensor-grid-6').className = N === 6
+                ? "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-amber-500 text-slate-950 border-amber-400"
+                : "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500";
+            document.getElementById('sensor-grid-8').className = N === 8
+                ? "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-amber-500 text-slate-950 border-amber-400"
+                : "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500";
+
+            computeSensorLuminances();
+            resetSensorMatrix();
+        }
+
+        /**
+         * Imposta profondità di bit Sensore (1 bit o 2 bit)
+         */
+        function setSensorBitDepth(bits) {
+            state.sensorBitDepth = bits;
+            document.getElementById('sensor-bit-1').className = bits === 1
+                ? "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-amber-500 text-slate-950 border-amber-400"
+                : "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500";
+            document.getElementById('sensor-bit-2').className = bits === 2
+                ? "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-amber-500 text-slate-950 border-amber-400"
+                : "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500";
+
+            resetSensorMatrix();
+        }
+
+        function resetSensorMatrix() {
+            const N = state.sensorGridSize;
+            state.studentQuantized = Array.from({ length: N }, () => Array(N).fill(null));
+            state.selectedCell = { r: 0, c: 0 };
+            renderAllSensorUI();
+        }
+
+        /**
+         * Aggiorna tutta l'interfaccia della Tab 1 (Sensore)
+         */
+        function renderAllSensorUI() {
+            const N = state.sensorGridSize;
+            const sensorCanvas = document.getElementById('sensor-canvas');
+            sensorCanvas.width = 360;
+            sensorCanvas.height = 360;
+            sensorCanvas.getContext('2d').drawImage(sourceCanvas, 0, 0);
+
+            // Aggiorna intestazioni A..H e 1..8
+            renderHeaders('sensor-col-headers', 'sensor-row-headers', N);
+            renderHeaders('output-col-headers', 'output-row-headers', N);
+
+            renderSensorOverlay();
+            renderLightMeter();
+            renderStudentOutputGrid();
+            updateSensorSummary();
+        }
+
+        function renderHeaders(colId, rowId, N) {
+            const colEl = document.getElementById(colId);
+            const rowEl = document.getElementById(rowId);
+            colEl.className = `grid grid-cols-${N} pl-6 mb-1 text-center font-mono-tech text-xs font-bold text-slate-500`;
+            colEl.style.gridTemplateColumns = `repeat(${N}, minmax(0, 1fr))`;
+            colEl.innerHTML = COL_LETTERS.slice(0, N).map(l => `<div>${l}</div>`).join('');
+
+            rowEl.innerHTML = Array.from({ length: N }, (_, i) => `<div>${i + 1}</div>`).join('');
+        }
+
+        /**
+         * Disegna la griglia interattiva sopra l'immagine nel Sensore
+         */
+        function renderSensorOverlay() {
+            const N = state.sensorGridSize;
+            const overlay = document.getElementById('sensor-grid-overlay');
+            const showNums = document.getElementById('toggle-sensor-overlay-nums').checked;
+
+            overlay.style.gridTemplateColumns = `repeat(${N}, minmax(0, 1fr))`;
+            overlay.style.gridTemplateRows = `repeat(${N}, minmax(0, 1fr))`;
+            overlay.innerHTML = '';
+
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    const isSelected = state.selectedCell.r === r && state.selectedCell.c === c;
+                    const lum = state.cellLuminances[r][c];
+                    const cellBtn = document.createElement('button');
+                    cellBtn.type = 'button';
+                    cellBtn.onclick = () => {
+                        state.selectedCell = { r, c };
+                        renderSensorOverlay();
+                        renderLightMeter();
+                        renderStudentOutputGrid();
+                    };
+
+                    cellBtn.className = `border border-amber-400/50 flex items-center justify-center transition-all focus:outline-none ${
+                        isSelected
+                            ? 'ring-2 ring-inset ring-amber-400 bg-amber-400/25 z-10'
+                            : 'hover:bg-amber-400/15'
+                    }`;
+
+                    if (showNums) {
+                        const span = document.createElement('span');
+                        span.className = `font-mono-tech text-[10px] sm:text-xs font-bold px-1 rounded ${
+                            lum > 140 ? 'bg-black/65 text-white' : 'bg-white/80 text-slate-900'
+                        }`;
+                        span.textContent = lum;
+                        cellBtn.appendChild(span);
+                    }
+
+                    overlay.appendChild(cellBtn);
+                }
+            }
+        }
+
+        /**
+         * Aggiorna l'Esposimetro Digitale per la cella selezionata
+         */
+        function renderLightMeter() {
+            const { r, c } = state.selectedCell;
+            const lum = state.cellLuminances[r][c];
+            const bits = state.sensorBitDepth;
+
+            document.getElementById('meter-cell-coord').textContent = `${COL_LETTERS[c]}${r + 1}`;
+            document.getElementById('meter-lum-value').textContent = lum;
+            document.getElementById('meter-lum-inline').textContent = lum;
+
+            // Posizione puntatore sulla barra (0..255 -> 0%..100%)
+            const pct = (lum / 255) * 100;
+            document.getElementById('meter-pointer').style.left = `${pct}%`;
+
+            // Tacche delle soglie sulla barra
+            const markersContainer = document.getElementById('meter-thresholds-markers');
+            if (bits === 1) {
+                markersContainer.innerHTML = `<div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-amber-500"></div>`;
+            } else {
+                markersContainer.innerHTML = `
+                    <div class="absolute top-0 bottom-0 left-1/4 w-0.5 bg-amber-500"></div>
+                    <div class="absolute top-0 bottom-0 left-2/4 w-0.5 bg-amber-500"></div>
+                    <div class="absolute top-0 bottom-0 left-3/4 w-0.5 bg-amber-500"></div>
+                `;
+            }
+
+            // Pulsanti di scelta quantizzazione
+            const btnContainer = document.getElementById('quantization-buttons-container');
+            const numLevels = bits === 1 ? 2 : 4;
+            btnContainer.innerHTML = '';
+
+            for (let lvl = 0; lvl < numLevels; lvl++) {
+                const info = getLevelColorInfo(lvl, bits);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => handleStudentQuantizeChoice(lvl);
+                btn.className = "flex items-center gap-3 p-2.5 rounded-xl border border-slate-300 hover:border-amber-500 hover:bg-amber-50/60 transition-all text-left shadow-sm";
+
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-lg border border-slate-400 flex items-center justify-center font-mono-tech font-extrabold text-sm shrink-0"
+                          style="background-color: ${info.hex}; color: ${info.textHex};">
+                        ${lvl}
+                    </span>
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-slate-900 truncate">${info.label}</div>
+                        <div class="text-[11px] font-mono-tech text-slate-500">Soglia: ${info.range}</div>
+                    </div>
+                `;
+                btnContainer.appendChild(btn);
+            }
+        }
+
+        /**
+         * Gestisce la scelta del valore quantizzato da parte dello studente
+         */
+        function handleStudentQuantizeChoice(chosenLevel) {
+            const { r, c } = state.selectedCell;
+            const lum = state.cellLuminances[r][c];
+            const bits = state.sensorBitDepth;
+            const idealLevel = getIdealQuantizedLevel(lum, bits);
+
+            state.studentQuantized[r][c] = chosenLevel;
+
+            const feedbackEl = document.getElementById('quantization-feedback');
+            const coordStr = `${COL_LETTERS[c]}${r + 1}`;
+
+            if (chosenLevel === idealLevel) {
+                const info = getLevelColorInfo(chosenLevel, bits);
+                feedbackEl.className = "min-h-[42px] rounded-xl p-2.5 text-xs flex items-center gap-2 bg-emerald-50 text-emerald-900 border border-emerald-200";
+                feedbackEl.innerHTML = `<span>✅</span><span><strong>Ottimo!</strong> Nella cella <strong>${coordStr}</strong> (luce = ${lum}) il valore corretto è <strong>${chosenLevel}</strong> (${info.label}, intervallo ${info.range}).</span>`;
+            } else {
+                const idealInfo = getLevelColorInfo(idealLevel, bits);
+                feedbackEl.className = "min-h-[42px] rounded-xl p-2.5 text-xs flex items-center gap-2 bg-amber-50 text-amber-900 border border-amber-300";
+                feedbackEl.innerHTML = `<span>⚠️</span><span><strong>Attenzione alla soglia!</strong> Hai messo <strong>${chosenLevel}</strong>, ma la luce media è <strong>${lum}</strong> (rientra in ${idealInfo.range} → valore <strong>${idealLevel}</strong>). Puoi ricliccare ${coordStr} per correggere.</span>`;
+            }
+
+            // Avanza automaticamente alla cella successiva
+            const N = state.sensorGridSize;
+            let nextC = c + 1;
+            let nextR = r;
+            if (nextC >= N) {
+                nextC = 0;
+                nextR = (r + 1) % N;
+            }
+            state.selectedCell = { r: nextR, c: nextC };
+
+            renderSensorOverlay();
+            renderLightMeter();
+            renderStudentOutputGrid();
+        }
+
+        /**
+         * Disegna la matrice numerica che lo studente deve copiare sul foglio
+         */
+        function renderStudentOutputGrid() {
+            const N = state.sensorGridSize;
+            const bits = state.sensorBitDepth;
+            const grid = document.getElementById('student-output-grid');
+            grid.style.gridTemplateColumns = `repeat(${N}, minmax(0, 1fr))`;
+            grid.style.gridTemplateRows = `repeat(${N}, minmax(0, 1fr))`;
+            grid.innerHTML = '';
+
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    const val = state.studentQuantized[r][c];
+                    const isSelected = state.selectedCell.r === r && state.selectedCell.c === c;
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.onclick = () => {
+                        state.selectedCell = { r, c };
+                        renderSensorOverlay();
+                        renderLightMeter();
+                        renderStudentOutputGrid();
+                    };
+
+                    if (val === null) {
+                        cell.className = `rounded bg-white flex items-center justify-center font-mono-tech text-xs text-slate-300 transition-all ${
+                            isSelected ? 'ring-2 ring-amber-500 font-bold text-amber-600' : ''
+                        }`;
+                        cell.textContent = '·';
+                    } else {
+                        const info = getLevelColorInfo(val, bits);
+                        cell.style.backgroundColor = info.hex;
+                        cell.style.color = info.textHex;
+                        cell.className = `rounded flex items-center justify-center font-mono-tech text-xs sm:text-sm font-bold shadow-sm transition-all ${
+                            isSelected ? 'ring-2 ring-amber-500' : ''
+                        }`;
+                        cell.textContent = val;
+                    }
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function autoFillRemainingSensor() {
+            const N = state.sensorGridSize;
+            const bits = state.sensorBitDepth;
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    if (state.studentQuantized[r][c] === null) {
+                        state.studentQuantized[r][c] = getIdealQuantizedLevel(state.cellLuminances[r][c], bits);
+                    }
+                }
+            }
+            renderStudentOutputGrid();
+            const feedbackEl = document.getElementById('quantization-feedback');
+            feedbackEl.className = "min-h-[42px] rounded-xl p-2.5 text-xs flex items-center gap-2 bg-sky-50 text-sky-900 border border-sky-200";
+            feedbackEl.innerHTML = `<span>🤖</span><span>Celle rimanenti completate automaticamente dal sensore usando le soglie matematiche.</span>`;
+        }
+
+        function updateSensorSummary() {
+            const N = state.sensorGridSize;
+            const bits = state.sensorBitDepth;
+            const totalPixels = N * N;
+            const totalBits = totalPixels * bits;
+            const totalBytes = (totalBits / 8).toLocaleString('it-IT');
+
+            document.getElementById('sensor-summary-specs').textContent = `Griglia ${N}×${N} | Profondità ${bits} bit`;
+            document.getElementById('sensor-summary-bits').textContent = `${totalPixels} × ${bits} = ${totalBits} bit (${totalBytes} Byte)`;
+        }
+
+        /* ===================================================================== */
+        /* LOGICA TAB 2: LO SCHERMO (DECODIFICA E CONFRONTO)                     */
+        /* ===================================================================== */
+
+        function setScreenGridSize(N) {
+            state.screenGridSize = N;
+            document.getElementById('screen-grid-6').className = N === 6
+                ? "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-emerald-500 text-slate-950 border-emerald-400"
+                : "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500";
+            document.getElementById('screen-grid-8').className = N === 8
+                ? "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-emerald-500 text-slate-950 border-emerald-400"
+                : "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500";
+
+            resetDecoderGrid();
+        }
+
+        function setScreenBitDepth(bits) {
+            state.screenBitDepth = bits;
+            document.getElementById('screen-bit-1').className = bits === 1
+                ? "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-emerald-500 text-slate-950 border-emerald-400"
+                : "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500";
+            document.getElementById('screen-bit-2').className = bits === 2
+                ? "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-emerald-500 text-slate-950 border-emerald-400"
+                : "px-3 py-2 rounded-xl text-xs font-bold border transition-all bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500";
+
+            // Se si passa da 2 bit a 1 bit, limita eventuali valori 2 o 3 a 1
+            const N = state.screenGridSize;
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    if (state.decoderValues[r][c] !== null && state.decoderValues[r][c] >= (1 << bits)) {
+                        state.decoderValues[r][c] = (1 << bits) - 1;
+                    }
+                }
+            }
+            renderAllScreenUI();
+            if (state.revealedSubject) {
+                revealComparison(state.revealedSubject);
+            }
+        }
+
+        function resetDecoderGrid() {
+            const N = state.screenGridSize;
+            state.decoderValues = Array.from({ length: N }, () => Array(N).fill(null));
+            state.decoderSelected = { r: 0, c: 0 };
+            renderAllScreenUI();
+            if (state.revealedSubject) {
+                revealComparison(state.revealedSubject);
+            }
+        }
+
+        function renderAllScreenUI() {
+            const N = state.screenGridSize;
+            renderHeaders('decoder-col-headers', 'decoder-row-headers', N);
+            renderDecoderGrid();
+            renderDecoderLegend();
+            updateDecoderStats();
+        }
+
+        function renderDecoderGrid() {
+            const N = state.screenGridSize;
+            const bits = state.screenBitDepth;
+            const maxLevel = (1 << bits) - 1;
+            const showNumbers = document.getElementById('toggle-screen-numbers').checked;
+            const container = document.getElementById('decoder-grid-container');
+
+            container.style.gridTemplateColumns = `repeat(${N}, minmax(0, 1fr))`;
+            container.style.gridTemplateRows = `repeat(${N}, minmax(0, 1fr))`;
+            container.innerHTML = '';
+
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    const val = state.decoderValues[r][c];
+                    const isSelected = state.decoderSelected.r === r && state.decoderSelected.c === c;
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+
+                    cell.onclick = () => {
+                        state.decoderSelected = { r, c };
+                        // Al clic cicla il valore: null -> 0 -> 1 (-> 2 -> 3) -> 0
+                        if (val === null) {
+                            state.decoderValues[r][c] = 0;
+                        } else {
+                            state.decoderValues[r][c] = (val + 1) % (maxLevel + 1);
+                        }
+                        renderDecoderGrid();
+                        updateDecoderStats();
+                        if (state.revealedSubject) revealComparison(state.revealedSubject);
+                    };
+
+                    if (val === null) {
+                        cell.className = `bg-white flex items-center justify-center font-mono-tech text-xs text-slate-300 transition-all ${
+                            isSelected ? 'ring-2 ring-inset ring-emerald-500 bg-emerald-50/50' : 'hover:bg-slate-50'
+                        }`;
+                        cell.textContent = showNumbers ? `${COL_LETTERS[c]}${r + 1}` : '';
+                    } else {
+                        const info = getLevelColorInfo(val, bits);
+                        cell.style.backgroundColor = info.hex;
+                        cell.style.color = info.textHex;
+                        cell.className = `flex items-center justify-center font-mono-tech text-sm sm:text-base font-bold transition-all ${
+                            isSelected ? 'ring-2 ring-inset ring-emerald-400' : ''
+                        }`;
+                        cell.textContent = showNumbers ? val : '';
+                    }
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function renderDecoderLegend() {
+            const bits = state.screenBitDepth;
+            const numLevels = 1 << bits;
+            const legend = document.getElementById('decoder-legend');
+            legend.className = `grid grid-cols-${numLevels} gap-2 text-xs`;
+            legend.style.gridTemplateColumns = `repeat(${numLevels}, minmax(0, 1fr))`;
+            legend.innerHTML = '';
+
+            for (let lvl = 0; lvl < numLevels; lvl++) {
+                const info = getLevelColorInfo(lvl, bits);
+                const item = document.createElement('div');
+                item.className = "flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2";
+                item.innerHTML = `
+                    <span class="w-5 h-5 rounded border border-slate-400 flex items-center justify-center font-mono-tech font-bold text-xs shrink-0"
+                          style="background-color: ${info.hex}; color: ${info.textHex};">${lvl}</span>
+                    <span class="font-medium text-slate-700 truncate">${info.label}</span>
+                `;
+                legend.appendChild(item);
+            }
+        }
+
+        function updateDecoderStats() {
+            const N = state.screenGridSize;
+            const bits = state.screenBitDepth;
+            const totalPixels = N * N;
+            let filled = 0;
+
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    if (state.decoderValues[r][c] !== null) filled++;
+                }
+            }
+
+            const totalBits = totalPixels * bits;
+            const totalBytes = (totalBits / 8).toLocaleString('it-IT');
+
+            document.getElementById('decoder-progress').textContent = `${filled} / ${totalPixels} pixel`;
+            document.getElementById('decoder-memory').textContent = `${totalBits} bit (${totalBytes} Byte)`;
+        }
+
+        /**
+         * Navigazione rapida da tastiera nella Tab 2 (digitando 0, 1, 2, 3 o usando le frecce)
+         */
+        function setupKeyboardNavigation() {
+            document.addEventListener('keydown', (e) => {
+                if (state.activeTab !== 'screen') return;
+                // Ignora se l'utente sta scrivendo in un input
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+                const N = state.screenGridSize;
+                const maxLevel = (1 << state.screenBitDepth) - 1;
+                let { r, c } = state.decoderSelected;
+
+                if (['0', '1', '2', '3'].includes(e.key)) {
+                    const num = parseInt(e.key, 10);
+                    if (num <= maxLevel) {
+                        e.preventDefault();
+                        state.decoderValues[r][c] = num;
+                        // Avanza alla cella successiva
+                        c++;
+                        if (c >= N) {
+                            c = 0;
+                            r = (r + 1) % N;
+                        }
+                        state.decoderSelected = { r, c };
+                        renderDecoderGrid();
+                        updateDecoderStats();
+                        if (state.revealedSubject) revealComparison(state.revealedSubject);
+                    }
+                } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                    e.preventDefault();
+                    state.decoderValues[r][c] = null;
+                    renderDecoderGrid();
+                    updateDecoderStats();
+                    if (state.revealedSubject) revealComparison(state.revealedSubject);
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    state.decoderSelected = { r, c: (c + 1) % N };
+                    renderDecoderGrid();
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    state.decoderSelected = { r, c: (c - 1 + N) % N };
+                    renderDecoderGrid();
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    state.decoderSelected = { r: (r + 1) % N, c };
+                    renderDecoderGrid();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    state.decoderSelected = { r: (r - 1 + N) % N, c };
+                    renderDecoderGrid();
+                }
+            });
+        }
+
+        /**
+         * SVELA L'IMMAGINE DEL COMPAGNO E CONFRONTA CON LA SOLUZIONE MATEMATICA
+         */
+        function revealComparison(subjectKey) {
+            state.revealedSubject = subjectKey;
+            document.getElementById('reveal-area').classList.remove('hidden');
+
+            const N = state.screenGridSize;
+            const bits = state.screenBitDepth;
+            document.getElementById('reveal-ideal-label').textContent = `${N}×${N}, ${bits} bit`;
+
+            // Disegna la scena originale su un canvas temporaneo per calcolare la soluzione ideale
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 240;
+            tempCanvas.height = 240;
+            const tempCtx = tempCanvas.getContext('2d', { willReadFrequently: true });
+            drawPresetScene(subjectKey, tempCtx, 240);
+
+            // Copia sull'anteprima originale
+            const origCanvas = document.getElementById('reveal-original-canvas');
+            origCanvas.width = 240;
+            origCanvas.height = 240;
+            origCanvas.getContext('2d').drawImage(tempCanvas, 0, 0);
+
+            // Calcola e disegna la soluzione quantizzata ideale
+            const idealCanvas = document.getElementById('reveal-ideal-canvas');
+            idealCanvas.width = 240;
+            idealCanvas.height = 240;
+            const idealCtx = idealCanvas.getContext('2d');
+
+            const cellPx = 240 / N;
+            const imgData = tempCtx.getImageData(0, 0, 240, 240).data;
+
+            let matchingCells = 0;
+            const totalCells = N * N;
+
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    const startX = Math.floor(c * cellPx);
+                    const endX = Math.floor((c + 1) * cellPx);
+                    const startY = Math.floor(r * cellPx);
+                    const endY = Math.floor((r + 1) * cellPx);
+
+                    let sum = 0, count = 0;
+                    for (let y = startY; y < endY; y++) {
+                        for (let x = startX; x < endX; x++) {
+                            sum += imgData[(y * 240 + x) * 4];
+                            count++;
+                        }
+                    }
+                    const avgLum = Math.round(sum / count);
+                    const idealLvl = getIdealQuantizedLevel(avgLum, bits);
+                    const info = getLevelColorInfo(idealLvl, bits);
+
+                    idealCtx.fillStyle = info.hex;
+                    idealCtx.fillRect(c * cellPx, r * cellPx, Math.ceil(cellPx), Math.ceil(cellPx));
+
+                    if (state.decoderValues[r][c] === idealLvl) {
+                        matchingCells++;
+                    }
+                }
+            }
+
+            const accuracy = Math.round((matchingCells / totalCells) * 100);
+            document.getElementById('reveal-accuracy-badge').textContent = `Coincidenza con sensore: ${matchingCells}/${totalCells} (${accuracy}%)`;
+
+            updateHdExplorer();
+        }
+
+        /**
+         * SIMULATORE BONUS HD: Mostra l'effetto combinato di campionamento e bit-depth
+         */
+        function updateHdExplorer() {
+            if (!state.revealedSubject) return;
+
+            const resOptions = [6, 8, 16, 32, 64];
+            const bitOptions = [1, 2, 4, 8];
+
+            const resIdx = parseInt(document.getElementById('hd-res-slider').value, 10);
+            const bitIdx = parseInt(document.getElementById('hd-bit-slider').value, 10);
+
+            const N = resOptions[resIdx];
+            const bits = bitOptions[bitIdx];
+            const levels = 1 << bits;
+            const totalBits = N * N * bits;
+
+            document.getElementById('hd-res-label').textContent = `${N} × ${N}`;
+            document.getElementById('hd-bit-label').textContent = `${bits} bit (${levels} grigi)`;
+            document.getElementById('hd-explorer-stats').textContent = `${N}×${N} | ${bits} bit = ${totalBits} bit`;
+
+            const size = 256;
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = size;
+            tempCanvas.height = size;
+            const tempCtx = tempCanvas.getContext('2d', { willReadFrequently: true });
+            drawPresetScene(state.revealedSubject, tempCtx, size);
+
+            const hdCanvas = document.getElementById('hd-explorer-canvas');
+            hdCanvas.width = size;
+            hdCanvas.height = size;
+            const hdCtx = hdCanvas.getContext('2d');
+
+            const cellPx = size / N;
+            const imgData = tempCtx.getImageData(0, 0, size, size).data;
+
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    const startX = Math.floor(c * cellPx);
+                    const endX = Math.floor((c + 1) * cellPx);
+                    const startY = Math.floor(r * cellPx);
+                    const endY = Math.floor((r + 1) * cellPx);
+
+                    let sum = 0, count = 0;
+                    for (let y = startY; y < endY; y++) {
+                        for (let x = startX; x < endX; x++) {
+                            sum += imgData[(y * size + x) * 4];
+                            count++;
+                        }
+                    }
+                    const avgLum = sum / Math.max(1, count);
+                    // Quantizzazione uniforme a L livelli (0 .. levels-1)
+                    const qLevel = Math.min(levels - 1, Math.floor((avgLum / 256) * levels));
+                    const outGray = Math.round((qLevel / (levels - 1)) * 255);
+
+                    hdCtx.fillStyle = `rgb(${outGray}, ${outGray}, ${outGray})`;
+                    hdCtx.fillRect(c * cellPx, r * cellPx, Math.ceil(cellPx), Math.ceil(cellPx));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
